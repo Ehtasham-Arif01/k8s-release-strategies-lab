@@ -1,10 +1,12 @@
 # syntax=docker/dockerfile:1
 # ---- build: vet, test and compile a static binary ----
-FROM golang:1.25-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS build
+ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod ./
 COPY *.go ./
-RUN go vet ./... && go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/release-lab .
+RUN go vet ./... && go test ./... \
+ && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/release-lab .
 
 # ---- runtime: distroless, non-root, ~5 MB ----
 FROM gcr.io/distroless/static-debian12:nonroot

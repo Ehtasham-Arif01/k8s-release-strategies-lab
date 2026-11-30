@@ -81,6 +81,7 @@ Argo Rollouts ───────┘                  ▼
 | `k8s/canary/` | Argo Rollouts canary with NGINX traffic splitting (10 → 25 → 50 → 100 %) and a Prometheus error-rate analysis that aborts on the first failure |
 | `load/steady.js` | k6 constant-arrival-rate load |
 | `scripts/` | Cluster setup, image build, one measured run, the full matrix |
+| `dashboard/` | Live browser view of pods, traffic, errors and rollout state (`make dashboard`) |
 | `analysis/` | Per-run metrics (`analyze.py`) and the report with charts (`report.py`) |
 
 ## Run it
@@ -93,6 +94,7 @@ cd k8s-release-strategies-lab
 
 make cluster    # minikube + ingress-nginx + Argo Rollouts + Prometheus (~5 min the first time)
 make build      # build v1, v2, v3-bad and load them into the cluster
+                # (or: make pull  - use the prebuilt images from GHCR)
 
 make run STRATEGY=canary VERSION=v3-bad      # one measured release (~3 min)
 make all REPEATS=3                           # the full matrix (~25 min per repeat)
@@ -115,6 +117,44 @@ release), `POST` (45 s after), `BAD_FAILURE_RATE`, `BAD_LATENCY_MS`.
 
 Every run leaves its raw data in `results/raw/<strategy>/<version>/run-N/`: per-request CSV (k6), events, pod
 counts, final cluster state and AnalysisRuns.
+
+## Watch it live
+
+`make dashboard` starts a small local page at **http://localhost:8090**. Keep it open in a browser while a
+release runs (`make run ...` in another terminal) and you can watch the release break and recover.
+
+| Canary: 10 % of traffic on the broken version | Canary: aborted by analysis |
+|:---:|:---:|
+| ![Canary at 10 %](docs/images/dashboard-canary-10pct.png) | ![Canary aborted](docs/images/dashboard-canary-aborted.png) |
+| **Rolling: the broken version spreads pod by pod** | **Rolling: every pod ran it, now the rollback starts** |
+| ![Rolling update spreading](docs/images/dashboard-rolling-spreading.png) | ![Rolling update complete](docs/images/dashboard-rolling-all-bad.png) |
+| **Blue-green: green tested privately** | **Blue-green: smoke test failed, users never saw it** |
+| ![Blue-green preview](docs/images/dashboard-bluegreen-preview.png) | ![Blue-green aborted](docs/images/dashboard-bluegreen-aborted.png) |
+
+What the page shows:
+
+- **Pods**, coloured by version (blue v1, green v2, amber v3-bad), with their role (`stable`/`canary`,
+  `active`/`preview`, `old`/`new`). Starting pods are dashed and terminating pods fade out.
+- **Every request** the page sends through the ingress (10 req/s by default, adjustable). Red squares are errors.
+- **Requests per second** for the last 2 minutes, stacked by version, with errors on top.
+- **What's happening now**: the rollout phase, canary weight and a plain-English explanation.
+- **Kubernetes events**: scale-ups, traffic weight changes, aborted analysis runs, failed probes.
+
+The page talks to a small Python server (`dashboard/server.py`, standard library only). The server forwards
+each request to the ingress and reads the cluster state with `kubectl`. Dashboard traffic is not part of the
+k6 measurement. For the cleanest numbers, close the page during `make all`.
+
+## Prebuilt images
+
+CI publishes every release to GitHub Container Registry for `linux/amd64` and `linux/arm64`:
+
+| Image | Behaviour |
+|---|---|
+| `ghcr.io/ehtasham-arif01/release-lab:v1` | baseline |
+| `ghcr.io/ehtasham-arif01/release-lab:v2` | healthy new release |
+| `ghcr.io/ehtasham-arif01/release-lab:v3-bad` | **intentionally broken**: fails 30 % of requests, +150 ms. For experiments only |
+
+`make pull` downloads them and loads them into the cluster, so you can skip `make build`.
 
 ## Notes on fairness
 

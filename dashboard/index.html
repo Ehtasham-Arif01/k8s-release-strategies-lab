@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Release Lab · live</title>
+<style>
+  :root {
+    --bg: #0b1020; --card: #121a33; --line: #23305a; --text: #e5e7eb; --muted: #94a3b8;
+    --v1: #3b82f6; --v2: #22c55e; --bad: #f59e0b; --err: #ef4444; --down: #64748b; --other: #a855f7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+         background: var(--bg); color: var(--text); padding: 20px; }
+  .wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 16px;
+          grid-template-columns: repeat(12, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .label { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: var(--muted);
+           margin-bottom: 12px; display: flex; justify-content: space-between; gap: 8px; }
+  header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center;
+           flex-wrap: wrap; gap: 12px; }
+  h1 { margin: 0; font-size: 22px; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  .controls { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); }
+  button { background: #1e293b; color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+           padding: 8px 14px; font-weight: 600; cursor: pointer; font-size: 13px; }
+  button.on { background: var(--v1); border-color: var(--v1); }
+  input[type=range] { width: 110px; }
+
+  .now { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+  .phase { font-size: 15px; font-weight: 800; padding: 10px 16px; border-radius: 12px; background: #1e293b;
+           white-space: nowrap; }
+  .phase.Healthy { background: rgba(34,197,94,.18); color: #4ade80; }
+  .phase.Progressing, .phase.Paused { background: rgba(59,130,246,.2); color: #93c5fd; }
+  .phase.Degraded, .phase.Aborted { background: rgba(239,68,68,.2); color: #fca5a5; }
+  .story { font-size: 17px; line-height: 1.5; }
+  .story b { color: #fff; }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .weight { margin-top: 10px; height: 14px; border-radius: 7px; overflow: hidden; display: flex;
+            background: #1e293b; max-width: 520px; }
+  .weight[hidden] { display: none; }
+  .weight i { display: block; height: 100%; transition: width .4s; }
+
+  .pods { grid-column: span 7; }
+  .podgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .pod { border-radius: 12px; padding: 12px; color: #fff; position: relative; min-height: 96px;
+         transition: opacity .3s, transform .3s; }
+  .pod .v { font-size: 22px; font-weight: 800; }
+  .pod .n { font-family: ui-monospace, monospace; font-size: 11px; opacity: .85; margin-top: 2px; }
+  .pod .s { font-size: 12px; margin-top: 8px; font-weight: 600; }
+  .pod .role { display: inline-block; font-size: 10px; font-weight: 800; margin-bottom: 6px;
+               text-transform: uppercase; letter-spacing: .06em; background: rgba(0,0,0,.3);
+               padding: 3px 7px; border-radius: 999px; }
+  .pod.starting { opacity: .55; outline: 2px dashed rgba(255,255,255,.5); outline-offset: -4px; }
+  .pod.terminating { opacity: .3; transform: scale(.94); }
+
+  .stats { grid-column: span 5; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .kpi { background: rgba(0,0,0,.22); border-radius: 12px; padding: 12px; }
+  .kpi b { display: block; font-size: 26px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi span { font-size: 12px; color: var(--muted); }
+  .kpi.bad b { color: #fca5a5; }
+  .share { margin-top: 14px; display: grid; gap: 8px; }
+  .row { display: grid; grid-template-columns: 70px 1fr 54px; gap: 10px; align-items: center; font-size: 14px; }
+  .bar { height: 12px; background: #1e293b; border-radius: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; transition: width .3s; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .chart { grid-column: 1 / -1; }
+  canvas { width: 100%; height: 190px; display: block; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px;
+              vertical-align: -1px; }
+
+  .stream { grid-column: span 7; }
+  .dots { display: flex; flex-wrap: wrap; gap: 3px; align-content: flex-start; height: 168px; overflow: hidden; }
+  .dot { width: 13px; height: 13px; border-radius: 3px; }
+  .dot.err { background: var(--err) !important; box-shadow: inset 0 0 0 2px #7f1d1d; }
+  .dot.down { background: var(--down) !important; }
+
+  .events { grid-column: span 5; }
+  .ev { font-size: 13px; padding: 7px 0; border-bottom: 1px solid var(--line); line-height: 1.4; }
+  .ev:last-child { border: 0; }
+  .ev .r { font-weight: 700; }
+  .ev.Warning .r { color: #fca5a5; }
+  .ev .o { color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; }
+  .evlist { max-height: 168px; overflow: auto; }
+
+  .help { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .help h3 { margin: 0 0 6px; font-size: 15px; }
+  .help p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .offline { color: #fca5a5; }
+  @media (max-width: 900px) { .pods, .stats, .stream, .events { grid-column: 1 / -1; }
+                              .help { grid-template-columns: 1fr; } .now { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Release Lab <span>· live view of a Kubernetes release</span></h1>
+    <div class="controls">
+      <label>traffic <b id="rateLbl">10</b> req/s <input id="rate" type="range" min="1" max="25" value="10"></label>
+      <button id="toggle" class="on">Traffic: on</button>
+      <button id="reset">Reset counters</button>
+    </div>
+  </header>
+
+  <section class="card now">
+    <div id="phase" class="phase">…</div>
+    <div>
+      <div id="story" class="story">Connecting to the cluster…</div>
+      <div id="meta" class="meta"></div>
+      <div id="weight" class="weight" hidden></div>
+    </div>
+  </section>
+
+  <section class="card pods">
+    <div class="label"><span>Pods</span><span id="podCount"></span></div>
+    <div id="pods" class="podgrid"></div>
+  </section>
+
+  <section class="card stats">
+    <div class="label"><span>Last 10 seconds</span><span>what users see</span></div>
+    <div class="kpis">
+      <div class="kpi"><span>requests</span><b id="kReq">0</b></div>
+      <div class="kpi" id="kErrBox"><span>errors</span><b id="kErr">0 %</b></div>
+      <div class="kpi"><span>p95 latency</span><b id="kP95">–</b></div>
+    </div>
+    <div id="share" class="share"></div>
+  </section>
+
+  <section class="card chart">
+    <div class="label"><span>Requests per second (last 2 minutes)</span>
+      <span class="legend">
+        <span><i style="background:var(--v1)"></i>v1</span>
+        <span><i style="background:var(--v2)"></i>v2</span>
+        <span><i style="background:var(--bad)"></i>v3-bad (ok)</span>
+        <span><i style="background:var(--err)"></i>app error (500)</span>
+        <span><i style="background:var(--down)"></i>no backend (502/503/timeout)</span>
+      </span></div>
+    <canvas id="chart"></canvas>
+  </section>
+
+  <section class="card stream">
+    <div class="label"><span>Every request (newest first)</span><span id="totals"></span></div>
+    <div id="dots" class="dots"></div>
+  </section>
+
+  <section class="card events">
+    <div class="label"><span>Kubernetes events</span><span>newest first</span></div>
+    <div id="events" class="evlist"></div>
+  </section>
+
+  <section class="card help">
+    <div><h3 style="color:#93c5fd">Rolling update</h3>
+      <p>Pods are replaced one at a time. Kubernetes only checks that each pod is <i>alive</i>, so a release
+        that passes health checks but fails real requests spreads to every pod before anyone notices.</p></div>
+    <div><h3 style="color:#4ade80">Blue-green</h3>
+      <p>A full copy of the new version (green) starts next to the old one (blue) and is tested privately.
+        Users switch over only if the test passes, so a broken release never receives traffic.</p></div>
+    <div><h3 style="color:#fcd34d">Canary</h3>
+      <p>A small share of real traffic (10 % → 25 % → 50 %) goes to the new version while Prometheus watches
+        its error rate. The first bad measurement aborts the release and sends everyone back to stable.</p></div>
+  </section>
+</div>
+
+<script>
+const COLORS = { v1: "#3b82f6", v2: "#22c55e", "v3-bad": "#f59e0b" };
+const color = v => COLORS[v] || (v === "no backend" ? "#64748b" : "#a855f7");
+const $ = id => document.getElementById(id);
+const kind = h => h.code === 200 ? "ok" : (h.code === 500 && h.version ? "err" : "down");
+
+let rate = 10, running = true, timer = null;
+let reqs = [];            // {t, code, version, ms}
+let total = 0, totalErr = 0;
+
+function fire() {
+  fetch("/hit").then(r => r.json()).then(h => {
+    reqs.push(h);
+    total++; if (h.code !== 200) totalErr++;
+    addDot(h);
+  }).catch(() => {});
+}
+function schedule() {
+  clearInterval(timer);
+  if (running) timer = setInterval(fire, 1000 / rate);
+}
+$("rate").oninput = e => { rate = +e.target.value; $("rateLbl").textContent = rate; schedule(); };
+$("toggle").onclick = () => {
+  running = !running;
+  $("toggle").textContent = "Traffic: " + (running ? "on" : "off");
+  $("toggle").classList.toggle("on", running);
+  schedule();
+};
+$("reset").onclick = () => { reqs = []; total = totalErr = 0; $("dots").innerHTML = ""; };
+
+function addDot(h) {
+  const d = document.createElement("div");
+  d.className = "dot" + (kind(h) === "ok" ? "" : " " + kind(h));
+  d.style.background = color(h.version);
+  d.title = `${h.code || "no answer"} · ${h.version || "?"} · ${h.pod || ""} · ${h.ms} ms`;
+  const box = $("dots");
+  box.prepend(d);
+  while (box.children.length > 450) box.lastChild.remove();
+}
+
+function pct(a, b) { return b ? (100 * a / b) : 0; }
+
+function renderStats() {
+  const now = Date.now();
+  reqs = reqs.filter(r => now - r.t < 125000);
+  const last = reqs.filter(r => now - r.t < 10000);
+  const errs = last.filter(r => r.code !== 200).length;
+  $("kReq").textContent = last.length;
+  $("kErr").textContent = pct(errs, last.length).toFixed(1) + " %";
+  $("kErrBox").classList.toggle("bad", errs > 0);
+  const ms = last.map(r => r.ms).sort((a, b) => a - b);
+  $("kP95").textContent = ms.length ? Math.round(ms[Math.min(ms.length - 1, Math.floor(ms.length * .95))]) + " ms" : "–";
+
+  const by = {};
+  last.forEach(r => { const v = r.version || "no backend"; by[v] = (by[v] || 0) + 1; });
+  $("share").innerHTML = Object.keys(by).sort().map(v =>
+    `<div class="row"><span>${v}</span><span class="bar"><i style="width:${pct(by[v], last.length)}%;background:${color(v)}"></i></span>` +
+    `<span class="num">${pct(by[v], last.length).toFixed(0)} %</span></div>`).join("");
+  $("totals").textContent = `${total} sent · ${totalErr} failed`;
+  drawChart(now);
+}
+
+function drawChart(now) {
+  const c = $("chart"), dpr = window.devicePixelRatio || 1;
+  const W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const secs = 120, bw = W / secs, nowS = Math.floor(now / 1000);
+  const buckets = Array.from({ length: secs }, () => ({}));
+  reqs.forEach(r => {
+    const i = secs - 1 - (nowS - Math.floor(r.t / 1000));
+    if (i < 0 || i >= secs) return;
+    const k = kind(r) === "ok" ? (r.version || "other") : kind(r);
+    buckets[i][k] = (buckets[i][k] || 0) + 1;
+  });
+  const max = Math.max(rate + 2, ...buckets.map(b => Object.values(b).reduce((a, x) => a + x, 0)));
+  g.strokeStyle = "#23305a"; g.lineWidth = 1;
+  [0.5, 1].forEach(f => { const y = H - 16 - (H - 26) * f; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); });
+  g.fillStyle = "#64748b"; g.font = "11px system-ui";
+  g.fillText(Math.round(max) + "/s", 4, 18);
+  g.fillText("-2 min", 4, H - 3); g.fillText("now", W - 26, H - 3);
+  buckets.forEach((b, i) => {
+    let y = H - 16;
+    ["v1", "v2", "v3-bad", "other", "err", "down"].forEach(k => {
+      if (!b[k]) return;
+      const h = (H - 26) * b[k] / max;
+      g.fillStyle = k === "err" ? "#ef4444" : k === "down" ? "#64748b" : color(k);
+      g.fillRect(i * bw + 1, y - h, Math.max(bw - 2, 1), h);
+      y -= h;
+    });
+  });
+}
+
+function story(s) {
+  const pods = s.pods || [];
+  const vs = [...new Set(pods.filter(p => p.status !== "terminating").map(p => p.version))];
+  const t = `<b>${s.target}</b>`;
+  if (!s.kind) return ["Waiting", "No release-lab workload yet. Start one with <b>make run STRATEGY=… VERSION=…</b>."];
+  if (s.strategy === "rolling") {
+    if (s.phase === "Healthy" && vs.length <= 1)
+      return ["Healthy", `Steady state: all ${pods.length} pods run ${t}. Rolling-update Deployment ` +
+        `(maxSurge ${s.maxSurge ?? "25%"}, maxUnavailable ${s.maxUnavailable ?? "25%"}).`];
+    if (s.target === "v1")
+      return ["Progressing", `<b>Rolling back to v1</b> (<code>kubectl rollout undo</code>): the smoke test found ` +
+        `errors, but only after the release reached every pod. ${s.updated}/${s.replicas} pods back on v1.`];
+    return ["Progressing", `<b>Rolling update to ${s.target}</b>: ${s.updated}/${s.replicas} pods replaced. ` +
+      `Every ready pod gets real traffic immediately; Kubernetes only checks readiness, not errors.`];
+  }
+  if (s.strategy === "canary") {
+    if (s.aborted || s.phase === "Degraded")
+      return ["Aborted", `<b>Canary aborted.</b> The analysis saw errors on ${t}, so Argo Rollouts sent 100 % of ` +
+        `traffic back to stable` + (pods.some(p => p.role === "canary") ? " and is removing the canary." : ". The canary is gone.") +
+        ` Only the canary's share of users was affected.`];
+    if (s.phase === "Healthy")
+      return ["Healthy", `Steady state: all traffic on ${t}. A new release will start as a small canary.`];
+    return [s.phase, `<b>Canary of ${s.target}</b> at <b>${s.weight ?? 0} %</b> of traffic ` +
+      `(step ${s.step ?? 0} of ${s.steps}). Prometheus analysis is checking the canary's error rate before the next step.`];
+  }
+  const preview = pods.filter(p => p.role === "preview" && p.status !== "terminating");
+  if (s.aborted || s.phase === "Degraded")
+    return ["Aborted", `<b>Blue-green aborted.</b> The smoke test against green (${t}) failed, so it never got ` +
+      `user traffic. Everyone stayed on blue.`];
+  if (preview.length)
+    return [s.phase, `<b>Green (${s.target}) is starting next to blue</b> and is being smoke-tested on the preview ` +
+      `service. Users still see only the active (blue) version.`];
+  if (vs.length > 1)
+    return ["Progressing", `<b>Switched:</b> all traffic now goes to ${t}. The old version is kept for a short ` +
+      `time for an instant rollback, then scaled down.`];
+  return ["Healthy", `Steady state: all traffic on ${t}. A new release will start as a full preview copy (green).`];
+}
+
+function renderState(s) {
+  if (!s.ok) { $("story").innerHTML = `<span class="offline">Cluster not reachable: ${s.error || ""}</span>`; return; }
+  const [phase, text] = story(s);
+  $("phase").textContent = phase;
+  $("phase").className = "phase " + phase;
+  $("story").innerHTML = text;
+  const names = { rolling: "Rolling update (Deployment)", canary: "Canary (Argo Rollouts)", bluegreen: "Blue-green (Argo Rollouts)" };
+  $("meta").textContent = [names[s.strategy], s.message, s.analysis && `analysis ${s.analysis.phase}`]
+    .filter(Boolean).join(" · ");
+
+  const w = $("weight");
+  if (s.strategy === "canary" && s.weight) {
+    w.hidden = false;
+    w.innerHTML = `<i style="width:${100 - s.weight}%;background:#3b82f6"></i><i style="width:${s.weight}%;background:${color(s.target)}"></i>`;
+  } else w.hidden = true;
+
+  const pods = s.pods || [];
+  $("podCount").textContent = `${pods.filter(p => p.status === "ready").length} ready / ${pods.length}`;
+  $("pods").innerHTML = pods.map(p => `
+    <div class="pod ${p.status}" style="background:${color(p.version)}">
+      <span class="role">${p.role || "&nbsp;"}</span>
+      <div class="v">${p.version}</div>
+      <div class="n">…${p.name.slice(-11)}</div>
+      <div class="s">${p.status}${p.restarts ? ` · ${p.restarts} restarts` : ""}</div>
+    </div>`).join("") || `<div class="meta">no pods</div>`;
+
+  $("events").innerHTML = (s.events || []).map(e => `
+    <div class="ev ${e.type}"><span class="r">${e.reason}</span> ${esc(e.message)}
+      <div class="o">${e.object} · ${(e.time || "").slice(11, 19)}</div></div>`).join("");
+}
+function esc(x) { return String(x).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
+
+function pollState() {
+  fetch("/state").then(r => r.json()).then(renderState)
+    .catch(() => { $("story").innerHTML = '<span class="offline">Dashboard server stopped.</span>'; })
+    .finally(() => setTimeout(pollState, 1000));
+}
+
+fetch("/history").then(r => r.json()).then(hs => {
+  hs.forEach(h => { reqs.push(h); total++; if (h.code !== 200) totalErr++; addDot(h); });
+}).catch(() => {}).finally(() => { schedule(); pollState(); });
+setInterval(renderStats, 500);
+</script>
+</body>
+</html>

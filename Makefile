@@ -14,6 +14,12 @@ cluster: ## create minikube + ingress-nginx + Argo Rollouts + Prometheus
 build: ## build v1, v2 and v3-bad and load them into the cluster
 	scripts/build.sh
 
+pull: ## pull prebuilt v1, v2 and v3-bad from GHCR instead of building
+	scripts/pull.sh
+
+dashboard: ## live dashboard at http://localhost:8090 (open it while a release runs)
+	python3 dashboard/server.py
+
 run: ## one measured release: make run STRATEGY=canary VERSION=v3-bad
 	scripts/run-experiment.sh $(STRATEGY) $(VERSION) 1
 
@@ -26,7 +32,7 @@ report: ## tables (results/summary.md) and charts (results/charts/)
 test: ## unit tests (inside the Docker build) + script and manifest checks
 	docker build -q -t release-lab:test app >/dev/null && echo "go vet + go test: ok"
 	shellcheck scripts/*.sh
-	python3 -m py_compile analysis/*.py && echo "python: ok"
+	python3 -m py_compile analysis/*.py dashboard/*.py && echo "python: ok"
 
 clean-results: ## delete raw results, tables and charts
 	rm -rf results/raw results/charts results/summary.md results/summary.json
@@ -34,4 +40,4 @@ clean-results: ## delete raw results, tables and charts
 down: ## delete the cluster
 	scripts/cluster.sh down
 
-.PHONY: help cluster build run all report test clean-results down
+.PHONY: help cluster build pull dashboard run all report test clean-results down
