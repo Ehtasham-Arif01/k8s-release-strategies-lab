@@ -139,6 +139,9 @@ What the page shows:
 - **Requests per second** for the last 2 minutes, stacked by version, with errors on top.
 - **What's happening now**: the rollout phase, canary weight and a plain-English explanation.
 - **Kubernetes events**: scale-ups, traffic weight changes, aborted analysis runs, failed probes.
+- **Release scorecard**: one row per finished `make run` (read from the k6 results), so after running all
+  three strategies you can compare requests on the bad version, failed requests and time to recover side by side.
+  On the chart, the setup between runs is shaded as *reset* and each release start is marked.
 
 The page talks to a small Python server (`dashboard/server.py`, standard library only). The server forwards
 each request to the ingress and reads the cluster state with `kubectl`. Dashboard traffic is not part of the

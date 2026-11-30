@@ -19,10 +19,12 @@ NS = "release-lab"
 HOST_HEADER = "release-lab.local"
 PORT = int(os.environ.get("PORT", "8090"))
 PAGE = (Path(__file__).parent / "index.html").read_bytes()
+RESULTS = Path(__file__).resolve().parent.parent / "results" / "raw"
 
 state = {"ok": False, "error": "starting"}
 lock = threading.Lock()
 history = deque(maxlen=5000)  # recent requests, so a page reload keeps the chart
+marks = deque(maxlen=500)     # chart annotations: resets and release starts
 
 
 def run(*args):
@@ -148,13 +150,47 @@ def collect():
     return info
 
 
+def annotate(s, prev):
+    now = int(time.time() * 1000)
+    ready = [p for p in s.get("pods", []) if p["status"] == "ready"]
+    if s.get("ok") and not ready:
+        marks.append({"t": now, "kind": "reset"})
+    target = s.get("target")
+    if prev and target and prev.get("target") and target != prev["target"] and ready:
+        label = f"rollback to {target}" if target == "v1" else f"release {target}"
+        marks.append({"t": now, "kind": "release", "label": f'{label} ({s.get("strategy")})'})
+
+
+def scorecard():
+    rows = []
+    for f in RESULTS.glob("*/*/run-*/summary.json"):
+        try:
+            d = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        rows.append({
+            "finished": int(f.stat().st_mtime * 1000), "strategy": d.get("strategy"), "version": d.get("version"),
+            "requests": d.get("requests_total"), "failed": d.get("requests_failed"),
+            "bad": d.get("blast_radius_requests"), "bad_pct": d.get("blast_radius_pct"),
+            "detect": d.get("time_to_detect_s"), "recover": d.get("time_to_recover_s"),
+            "rollout": d.get("rollout_complete_s"), "extra_pods": d.get("peak_extra_pods"),
+            "p99": (d.get("latency_ms") or {}).get("p99"),
+        })
+    rows.sort(key=lambda r: r["finished"], reverse=True)
+    return rows
+
+
 def poll():
     global state
+    prev = None
     while True:
         try:
             s = collect()
         except Exception as exc:  # keep the dashboard alive whatever the cluster does
             s = {"ok": False, "error": str(exc)}
+        annotate(s, prev)
+        if s.get("ok"):
+            prev = s
         with lock:
             state = s
         time.sleep(1)
@@ -195,11 +231,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send(200, json.dumps(hit(self.server.ingress)).encode(), "application/json")
         elif self.path == "/history":
             cutoff = (time.time() - 125) * 1000
-            body = json.dumps([h for h in list(history) if h["t"] > cutoff]).encode()
+            body = json.dumps({"hits": [h for h in list(history) if h["t"] > cutoff],
+                               "marks": [m for m in list(marks) if m["t"] > cutoff]}).encode()
             self.send(200, body, "application/json")
+        elif self.path == "/scorecard":
+            self.send(200, json.dumps(scorecard()).encode(), "application/json")
         elif self.path == "/state":
+            cutoff = (time.time() - 125) * 1000
             with lock:
-                body = json.dumps(state).encode()
+                body = json.dumps({**state, "marks": [m for m in list(marks) if m["t"] > cutoff]}).encode()
             self.send(200, body, "application/json")
         else:
             self.send(404, b"not found", "text/plain")

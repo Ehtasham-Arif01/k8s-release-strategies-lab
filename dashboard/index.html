@@ -86,6 +86,16 @@
   .ev .o { color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; }
   .evlist { max-height: 168px; overflow: auto; }
 
+  .score { grid-column: 1 / -1; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase;
+       letter-spacing: .06em; padding: 0 10px 10px; }
+  td { padding: 10px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  td.n, th.n { text-align: right; }
+  .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .good { color: #4ade80; } .warn { color: #fcd34d; } .bad { color: #fca5a5; }
+  .mini { display: inline-block; height: 8px; border-radius: 4px; background: var(--bad); vertical-align: middle;
+          margin-left: 8px; }
   .help { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .help h3 { margin: 0 0 6px; font-size: 15px; }
   .help p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
@@ -151,6 +161,16 @@
     <div id="events" class="evlist"></div>
   </section>
 
+  <section class="card score">
+    <div class="label"><span>Release scorecard · one row per measured run (k6 results)</span>
+      <span>the difference between the strategies</span></div>
+    <table>
+      <thead><tr><th>Finished</th><th>Strategy</th><th>Release</th><th class="n">Requests on the bad version</th>
+        <th class="n">Failed requests</th><th class="n">Time to recover</th><th class="n">Extra pods</th></tr></thead>
+      <tbody id="score"><tr><td colspan="7" class="meta">No runs yet: start one with make run.</td></tr></tbody>
+    </table>
+  </section>
+
   <section class="card help">
     <div><h3 style="color:#93c5fd">Rolling update</h3>
       <p>Pods are replaced one at a time. Kubernetes only checks that each pod is <i>alive</i>, so a release
@@ -173,6 +193,7 @@ const kind = h => h.code === 200 ? "ok" : (h.code === 500 && h.version ? "err" :
 let rate = 10, running = true, timer = null;
 let reqs = [];            // {t, code, version, ms}
 let total = 0, totalErr = 0;
+let marks = [];           // {t, kind: reset|release, label}
 
 function fire() {
   fetch("/hit").then(r => r.json()).then(h => {
@@ -247,6 +268,30 @@ function drawChart(now) {
   g.fillStyle = "#64748b"; g.font = "11px system-ui";
   g.fillText(Math.round(max) + "/s", 4, 18);
   g.fillText("-2 min", 4, H - 3); g.fillText("now", W - 26, H - 3);
+  const resetSecs = new Set(marks.filter(m => m.kind === "reset").map(m => Math.floor(m.t / 1000)));
+  let runStart = null;
+  for (let i = 0; i <= secs; i++) {
+    const inReset = i < secs && resetSecs.has(nowS - (secs - 1 - i));
+    if (inReset && runStart === null) runStart = i;
+    if (!inReset && runStart !== null) {
+      g.fillStyle = "rgba(148,163,184,.10)";
+      g.fillRect(runStart * bw, 22, (i - runStart) * bw, H - 38);
+      g.fillStyle = "#94a3b8"; g.font = "600 11px system-ui";
+      if ((i - runStart) * bw > 60) g.fillText("reset (setup, not the release)", runStart * bw + 4, 34);
+      else g.fillText("reset", runStart * bw + 2, 34);
+      runStart = null;
+    }
+  }
+  marks.filter(m => m.kind === "release").forEach(m => {
+    const i = secs - 1 - (nowS - Math.floor(m.t / 1000));
+    if (i < 0 || i >= secs) return;
+    const x = i * bw;
+    g.strokeStyle = "#e5e7eb"; g.setLineDash([4, 4]);
+    g.beginPath(); g.moveTo(x, 22); g.lineTo(x, H - 16); g.stroke(); g.setLineDash([]);
+    g.fillStyle = "#e5e7eb"; g.font = "600 11px system-ui";
+    const w = g.measureText(m.label).width;
+    g.fillText(m.label, Math.min(x + 4, W - w - 4), 48);
+  });
   buckets.forEach((b, i) => {
     let y = H - 16;
     ["v1", "v2", "v3-bad", "other", "err", "down"].forEach(k => {
@@ -298,6 +343,7 @@ function story(s) {
 }
 
 function renderState(s) {
+  if (s.marks) marks = s.marks;
   if (!s.ok) { $("story").innerHTML = `<span class="offline">Cluster not reachable: ${s.error || ""}</span>`; return; }
   const [phase, text] = story(s);
   $("phase").textContent = phase;
@@ -329,13 +375,41 @@ function renderState(s) {
 }
 function esc(x) { return String(x).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
 
+const NAMES = { "rolling-naive": "Rolling (naive)", "rolling-probes": "Rolling + probes",
+  "rolling-production": "Rolling (production)", bluegreen: "Blue-green", canary: "Canary" };
+function cls(x) { return x === 0 ? "good" : x > 0 ? "bad" : ""; }
+function renderScore(rows) {
+  if (!rows.length) return;
+  rows = rows.slice(0, 6);
+  const maxBad = Math.max(1, ...rows.map(r => r.bad || 0));
+  $("score").innerHTML = rows.map(r => {
+    const broken = r.version !== "v2";
+    const bad = broken ? `<span class="${cls(r.bad)}">${r.bad}</span><span class="mini" style="width:${
+      Math.round(90 * (r.bad || 0) / maxBad)}px"></span>` : `<span class="meta">healthy release</span>`;
+    const d = new Date(r.finished), hm = d.toTimeString().slice(0, 5);
+    const t = d.toDateString() === new Date().toDateString() ? hm
+      : d.toLocaleDateString("en", { month: "short", day: "numeric" }) + " " + hm;
+    return `<tr><td>${t}</td><td><b>${NAMES[r.strategy] || r.strategy}</b></td>
+      <td><span class="tag" style="background:${color(r.version)}33;color:${color(r.version)}">${r.version}</span></td>
+      <td class="n">${bad}</td><td class="n ${cls(r.failed)}">${r.failed}</td>
+      <td class="n">${broken && r.recover != null ? r.recover.toFixed(0) + " s" : "–"}</td>
+      <td class="n">${r.extra_pods ?? "–"}</td></tr>`;
+  }).join("");
+}
+function pollScore() {
+  fetch("/scorecard").then(r => r.json()).then(renderScore).catch(() => {})
+    .finally(() => setTimeout(pollScore, 5000));
+}
+pollScore();
+
 function pollState() {
   fetch("/state").then(r => r.json()).then(renderState)
     .catch(() => { $("story").innerHTML = '<span class="offline">Dashboard server stopped.</span>'; })
     .finally(() => setTimeout(pollState, 1000));
 }
 
-fetch("/history").then(r => r.json()).then(hs => {
+fetch("/history").then(r => r.json()).then(({ hits: hs, marks: ms }) => {
+  marks = ms;
   hs.forEach(h => { reqs.push(h); total++; if (h.code !== 200) totalErr++; addDot(h); });
 }).catch(() => {}).finally(() => { schedule(); pollState(); });
 setInterval(renderStats, 500);
