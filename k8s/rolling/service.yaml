@@ -1,0 +1,28 @@
+# Shared by all three rolling-update variants.
+apiVersion: v1
+kind: Service
+metadata:
+  name: release-lab
+  namespace: release-lab
+  labels: {lab: release-lab}
+spec:
+  selector: {app: release-lab}
+  ports:
+  - {name: http, port: 80, targetPort: 8080}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: release-lab
+  namespace: release-lab
+  labels: {lab: release-lab}
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: release-lab.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service: {name: release-lab, port: {number: 80}}

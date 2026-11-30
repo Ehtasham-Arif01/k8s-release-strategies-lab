@@ -1,0 +1,55 @@
+time="2026-11-27T13:16:13Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:13Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:13Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:13Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:13Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:13Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:13Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:13Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:13Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:14Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:14Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:14Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:14Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:14Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:14Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:14Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:14Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:14Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:14Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:14Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:31Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:31Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:31Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:31Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:31Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:31Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:16:31Z" level=warning msg="Request Failed" error="Get \"http://192.168.67.2/\": request timeout"
+time="2026-11-27T13:17:18Z" level=error msg="test run was aborted because k6 received a 'interrupt' signal"
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    lab_latency....................: avg=54.59ms p(50)=22.31ms p(95)=26.16ms p(99)=3s      max=3s     
+    lab_requests...................: 2523   24.953084/s
+
+    HTTP
+    http_req_duration..............: avg=54.59ms p(50)=22.31ms p(95)=26.16ms p(99)=3s      max=3s     
+      { expected_response:true }...: avg=22.72ms p(50)=22.3ms  p(95)=25.61ms p(99)=31.31ms max=56.98ms
+    http_req_failed................: 1.07%  27 out of 2523
+    http_reqs......................: 2523   24.953084/s
+
+    EXECUTION
+    dropped_iterations.............: 1      0.00989/s
+    iteration_duration.............: avg=56.02ms p(50)=22.94ms p(95)=27.44ms p(99)=3s      max=3.21s  
+    iterations.....................: 2523   24.953084/s
+    vus............................: 0      min=0          max=20
+    vus_max........................: 26     min=25         max=26
+
+    NETWORK
+    data_received..................: 512 kB 5.1 kB/s
+    data_sent......................: 184 kB 1.8 kB/s
+
+
+

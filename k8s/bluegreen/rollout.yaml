@@ -1,0 +1,58 @@
+# BLUE-GREEN with Argo Rollouts.
+# The new version (green) starts at full size behind the PREVIEW service. A smoke-test Job
+# (prePromotionAnalysis) must pass before the ACTIVE service is switched to it. If the
+# analysis fails, the rollout aborts and users never see the new version.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: release-lab
+  namespace: release-lab
+  labels: {lab: release-lab}
+spec:
+  replicas: 4
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: {app: release-lab}
+  strategy:
+    blueGreen:
+      activeService: release-lab
+      previewService: release-lab-preview
+      autoPromotionEnabled: true
+      prePromotionAnalysis:
+        templates:
+        - templateName: smoke-preview
+      scaleDownDelaySeconds: 30        # keep blue around briefly for instant rollback
+  template:
+    metadata:
+      labels: {app: release-lab}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "8080"}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+      - name: app
+        image: release-lab:v1
+        imagePullPolicy: Never
+        ports: [{name: http, containerPort: 8080}]
+        env:
+        - {name: STARTUP_DELAY_MS, value: "3000"}
+        - {name: GRACEFUL_SHUTDOWN, value: "true"}
+        - name: POD_NAME
+          valueFrom: {fieldRef: {fieldPath: metadata.name}}
+        lifecycle:
+          preStop:
+            sleep: {seconds: 5}
+        readinessProbe:
+          httpGet: {path: /ready, port: http}
+          periodSeconds: 2
+          failureThreshold: 2
+        livenessProbe:
+          httpGet: {path: /health, port: http}
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        resources:
+          requests: {cpu: 20m, memory: 24Mi}
+          limits: {memory: 64Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}

@@ -1,0 +1,50 @@
+{
+  "strategy": "canary",
+  "version": "v3-bad",
+  "repeat": 1,
+  "rate": 25,
+  "replicas": 4,
+  "pre_s": 30,
+  "post_s": 45,
+  "kubernetes": "v1.37.0",
+  "argo_rollouts": "v1.10.2",
+  "k6": "grafana/k6:2.4.0",
+  "requests_total": 2071,
+  "requests_failed": 29,
+  "error_budget_burned_pct": 1.4,
+  "failure_kinds": {
+    "app_error": 29
+  },
+  "baseline_failed": 0,
+  "latency_ms": {
+    "p50": 22.2,
+    "p95": 31.3,
+    "p99": 174.2,
+    "max": 2040.5
+  },
+  "served_by_version": {
+    "v1": 2001,
+    "v3-bad": 70
+  },
+  "events_s": {
+    "load_start": -30.03,
+    "release_start": 0.0,
+    "phase:Healthy": 0.92,
+    "phase:Progressing": 2.56,
+    "phase:Paused": 12.91,
+    "phase:Degraded": 37.78,
+    "detected": 37.8,
+    "recovered": 37.81,
+    "release_end": 37.82,
+    "load_stop": 82.87
+  },
+  "rollout_complete_s": null,
+  "time_to_detect_s": 37.8,
+  "blast_radius_requests": 70,
+  "blast_radius_pct": 3.38,
+  "bad_version_errors": 29,
+  "time_to_recover_s": 41.78,
+  "peak_pods": 5,
+  "peak_extra_pods": 1,
+  "extra_pod_seconds": 43
+}

@@ -1,0 +1,4 @@
+results/raw/*/*/run-*/k6.csv
+__pycache__/
+*.pyc
+.venv/

@@ -1,0 +1,57 @@
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: go vet + test + image build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build (runs go vet and go test inside the build stage)
+        run: docker build -t release-lab:ci app
+
+  manifests:
+    name: validate Kubernetes manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: kubeconform (core resources + Argo Rollouts CRDs from the CRDs catalog)
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz
+          ./kubeconform -strict -summary \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            k8s/
+
+  scripts:
+    name: shellcheck + python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck scripts/*.sh
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m py_compile analysis/*.py
+
+  e2e:
+    name: end-to-end experiment on minikube (manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: medyagh/setup-minikube@latest
+        with: {minikube-version: latest, driver: docker, cpus: 2, memory: 6000m, addons: ingress}
+      - run: PROFILE=minikube scripts/cluster.sh up
+      - run: PROFILE=minikube scripts/build.sh
+      - run: PROFILE=minikube scripts/run-experiment.sh canary v3-bad 1
+      - run: pip install matplotlib && python3 analysis/report.py
+      - uses: actions/upload-artifact@v4
+        with: {name: results, path: results/}

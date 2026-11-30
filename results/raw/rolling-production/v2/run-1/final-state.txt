@@ -1,0 +1,12 @@
+NAME                          READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES           SELECTOR
+deployment.apps/release-lab   4/4     4            4           2m59s   app          release-lab:v2   app=release-lab
+
+NAME                                     DESIRED   CURRENT   READY   AGE     CONTAINERS   IMAGES           SELECTOR
+replicaset.apps/release-lab-647b644777   0         0         0       2m59s   app          release-lab:v1   app=release-lab,pod-template-hash=647b644777
+replicaset.apps/release-lab-67f848ddd    4         4         4       2m5s    app          release-lab:v2   app=release-lab,pod-template-hash=67f848ddd
+
+NAME                              READY   STATUS    RESTARTS   AGE    IP            NODE          NOMINATED NODE   READINESS GATES
+pod/release-lab-67f848ddd-7h6t2   1/1     Running   0          2m3s   10.244.0.20   release-lab   <none>           <none>
+pod/release-lab-67f848ddd-lwm7r   1/1     Running   0          86s    10.244.0.23   release-lab   <none>           <none>
+pod/release-lab-67f848ddd-mrl25   1/1     Running   0          108s   10.244.0.21   release-lab   <none>           <none>
+pod/release-lab-67f848ddd-wwzbs   1/1     Running   0          97s    10.244.0.22   release-lab   <none>           <none>

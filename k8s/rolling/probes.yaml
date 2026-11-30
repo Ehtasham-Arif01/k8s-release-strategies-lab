@@ -1,0 +1,38 @@
+# 1b. Rolling update WITH readiness and liveness probes, still default surge settings
+# and still no graceful shutdown.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: release-lab
+  namespace: release-lab
+  labels: {lab: release-lab, app: release-lab}
+spec:
+  replicas: 4
+  selector:
+    matchLabels: {app: release-lab}
+  template:
+    metadata:
+      labels: {app: release-lab}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "8080"}
+    spec:
+      containers:
+      - name: app
+        image: release-lab:v1
+        imagePullPolicy: Never
+        ports: [{name: http, containerPort: 8080}]
+        env:
+        - {name: STARTUP_DELAY_MS, value: "3000"}
+        - {name: GRACEFUL_SHUTDOWN, value: "false"}
+        - name: POD_NAME
+          valueFrom: {fieldRef: {fieldPath: metadata.name}}
+        readinessProbe:
+          httpGet: {path: /ready, port: http}
+          periodSeconds: 2
+          failureThreshold: 2
+        livenessProbe:
+          httpGet: {path: /health, port: http}
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        resources:
+          requests: {cpu: 20m, memory: 24Mi}
+          limits: {memory: 64Mi}

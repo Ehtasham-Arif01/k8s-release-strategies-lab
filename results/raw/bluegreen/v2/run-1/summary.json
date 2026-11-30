@@ -1,0 +1,43 @@
+{
+  "strategy": "bluegreen",
+  "version": "v2",
+  "repeat": 1,
+  "rate": 25,
+  "replicas": 4,
+  "pre_s": 30,
+  "post_s": 45,
+  "kubernetes": "v1.37.0",
+  "argo_rollouts": "v1.10.2",
+  "k6": "grafana/k6:2.4.0",
+  "requests_total": 1957,
+  "requests_failed": 0,
+  "error_budget_burned_pct": 0.0,
+  "failure_kinds": {},
+  "baseline_failed": 0,
+  "latency_ms": {
+    "p50": 22.3,
+    "p95": 25.3,
+    "p99": 29.3,
+    "max": 131.1
+  },
+  "served_by_version": {
+    "v1": 892,
+    "v2": 1065
+  },
+  "events_s": {
+    "load_start": -30.04,
+    "release_start": 0.0,
+    "phase:Healthy": 0.58,
+    "phase:Progressing": 2.11,
+    "rollout_complete": 33.22,
+    "release_end": 33.24,
+    "load_stop": 78.28
+  },
+  "rollout_complete_s": 33.22,
+  "time_to_detect_s": null,
+  "first_new_version_s": 35.69,
+  "time_to_full_rollout_s": 35.68,
+  "peak_pods": 8,
+  "peak_extra_pods": 4,
+  "extra_pod_seconds": 192
+}

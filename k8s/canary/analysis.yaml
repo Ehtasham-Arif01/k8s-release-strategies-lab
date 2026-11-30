@@ -1,0 +1,24 @@
+# Error rate of the CANARY pods only (selected by their pod-template hash, which Prometheus
+# copies from the pod label). Must stay below 5 %; a single failure aborts the rollout.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-error-rate
+  namespace: release-lab
+  labels: {lab: release-lab}
+spec:
+  args:
+  - name: canary-hash
+  metrics:
+  - name: canary-error-rate
+    initialDelay: 15s
+    interval: 10s
+    failureLimit: 0
+    successCondition: result[0] < 0.05
+    provider:
+      prometheus:
+        address: http://prometheus.monitoring.svc.cluster.local:9090
+        query: |
+          (sum(rate(release_lab_requests_total{rollouts_pod_template_hash="{{args.canary-hash}}",code!="200"}[30s])) or vector(0))
+          /
+          (sum(rate(release_lab_requests_total{rollouts_pod_template_hash="{{args.canary-hash}}"}[30s])) or vector(1))

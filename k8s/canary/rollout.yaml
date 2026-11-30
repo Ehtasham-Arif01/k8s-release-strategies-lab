@@ -1,0 +1,71 @@
+# CANARY with Argo Rollouts + NGINX traffic splitting + Prometheus analysis.
+# Traffic shifts 10 % -> 25 % -> 50 % -> 100 %. A background analysis checks the canary's
+# own error rate every 10 s; one failed measurement aborts the rollout and sends all
+# traffic back to the stable version.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: release-lab
+  namespace: release-lab
+  labels: {lab: release-lab}
+spec:
+  replicas: 4
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: {app: release-lab}
+  strategy:
+    canary:
+      canaryService: release-lab-canary
+      stableService: release-lab
+      trafficRouting:
+        nginx:
+          stableIngress: release-lab
+      analysis:
+        templates:
+        - templateName: canary-error-rate
+        startingStep: 1                 # start measuring once the canary has traffic
+        args:
+        - name: canary-hash
+          valueFrom:
+            podTemplateHashValue: Latest
+      steps:
+      - setWeight: 10
+      - pause: {duration: 30s}
+      - setWeight: 25
+      - pause: {duration: 30s}
+      - setWeight: 50
+      - pause: {duration: 30s}
+  template:
+    metadata:
+      labels: {app: release-lab}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "8080"}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+      - name: app
+        image: release-lab:v1
+        imagePullPolicy: Never
+        ports: [{name: http, containerPort: 8080}]
+        env:
+        - {name: STARTUP_DELAY_MS, value: "3000"}
+        - {name: GRACEFUL_SHUTDOWN, value: "true"}
+        - name: POD_NAME
+          valueFrom: {fieldRef: {fieldPath: metadata.name}}
+        lifecycle:
+          preStop:
+            sleep: {seconds: 5}
+        readinessProbe:
+          httpGet: {path: /ready, port: http}
+          periodSeconds: 2
+          failureThreshold: 2
+        livenessProbe:
+          httpGet: {path: /health, port: http}
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        resources:
+          requests: {cpu: 20m, memory: 24Mi}
+          limits: {memory: 64Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}

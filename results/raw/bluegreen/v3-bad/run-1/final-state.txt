@@ -1,0 +1,13 @@
+NAME                              DESIRED   CURRENT   UP-TO-DATE   AVAILABLE   AGE
+rollout.argoproj.io/release-lab   4         4                      4           2m49s
+
+NAME                                     DESIRED   CURRENT   READY   AGE     CONTAINERS   IMAGES               SELECTOR
+replicaset.apps/release-lab-7f67c69dbc   0         0         0       118s    app          release-lab:v3-bad   app=release-lab,rollouts-pod-template-hash=7f67c69dbc
+replicaset.apps/release-lab-f7d4b5d75    4         4         4       2m49s   app          release-lab:v1       app=release-lab,rollouts-pod-template-hash=f7d4b5d75
+
+NAME                                                                  READY   STATUS    RESTARTS   AGE     IP            NODE          NOMINATED NODE   READINESS GATES
+pod/4d3ba3f1-d277-4df5-bcc7-4374a10a60fc.preview-smoke-test.1-hh2p7   0/1     Error     0          105s    10.244.0.58   release-lab   <none>           <none>
+pod/release-lab-f7d4b5d75-22dg7                                       1/1     Running   0          2m47s   10.244.0.53   release-lab   <none>           <none>
+pod/release-lab-f7d4b5d75-2l2tt                                       1/1     Running   0          2m48s   10.244.0.51   release-lab   <none>           <none>
+pod/release-lab-f7d4b5d75-bg8mc                                       1/1     Running   0          2m48s   10.244.0.50   release-lab   <none>           <none>
+pod/release-lab-f7d4b5d75-l68f7                                       1/1     Running   0          2m48s   10.244.0.52   release-lab   <none>           <none>

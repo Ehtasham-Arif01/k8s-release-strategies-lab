@@ -1,0 +1,27 @@
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    lab_latency....................: avg=22.61ms p(50)=22.24ms p(95)=25.26ms p(99)=29.49ms max=131.11ms
+    lab_requests...................: 2488   25.001545/s
+
+    HTTP
+    http_req_duration..............: avg=22.61ms p(50)=22.24ms p(95)=25.26ms p(99)=29.49ms max=131.11ms
+      { expected_response:true }...: avg=22.61ms p(50)=22.24ms p(95)=25.26ms p(99)=29.49ms max=131.11ms
+    http_req_failed................: 0.00%  0 out of 2488
+    http_reqs......................: 2488   25.001545/s
+
+    EXECUTION
+    iteration_duration.............: avg=23.17ms p(50)=22.84ms p(95)=26.15ms p(99)=31.08ms max=132.54ms
+    iterations.....................: 2488   25.001545/s
+    vus............................: 1      min=1         max=1 
+    vus_max........................: 25     min=25        max=25
+
+    NETWORK
+    data_received..................: 509 kB 5.1 kB/s
+    data_sent......................: 182 kB 1.8 kB/s
+
+
+
+time="2026-11-27T13:22:27Z" level=error msg="test run was aborted because k6 received a 'interrupt' signal"

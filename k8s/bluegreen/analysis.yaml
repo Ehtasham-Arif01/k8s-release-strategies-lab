@@ -1,0 +1,33 @@
+# Pre-promotion smoke test against the PREVIEW service: 200 requests, at most 1 % may fail.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: smoke-preview
+  namespace: release-lab
+  labels: {lab: release-lab}
+spec:
+  metrics:
+  - name: preview-smoke-test
+    provider:
+      job:
+        spec:
+          backoffLimit: 0
+          activeDeadlineSeconds: 120
+          template:
+            metadata:
+              labels: {lab: release-lab-analysis}
+            spec:
+              restartPolicy: Never
+              containers:
+              - name: smoke
+                image: curlimages/curl:8.11.1
+                command: ["sh", "-c"]
+                args:
+                - |
+                  fail=0
+                  for i in $(seq 1 200); do
+                    code=$(curl -s -o /dev/null -m 3 -w '%{http_code}' http://release-lab-preview.release-lab.svc/)
+                    [ "$code" = "200" ] || fail=$((fail+1))
+                  done
+                  echo "preview smoke test: $fail/200 failed"
+                  [ "$fail" -le 2 ]

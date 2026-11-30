@@ -1,0 +1,54 @@
+# 1c. PRODUCTION-GRADE rolling update:
+#   - never lose capacity (maxUnavailable 0, maxSurge 1)
+#   - readiness + liveness probes
+#   - preStop sleep so the endpoint is removed from Services/Ingress BEFORE SIGTERM
+#   - graceful shutdown: stop being ready, finish in-flight requests, then exit
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: release-lab
+  namespace: release-lab
+  labels: {lab: release-lab, app: release-lab}
+spec:
+  replicas: 4
+  minReadySeconds: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: release-lab}
+  template:
+    metadata:
+      labels: {app: release-lab}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "8080"}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+      - name: app
+        image: release-lab:v1
+        imagePullPolicy: Never
+        ports: [{name: http, containerPort: 8080}]
+        env:
+        - {name: STARTUP_DELAY_MS, value: "3000"}
+        - {name: GRACEFUL_SHUTDOWN, value: "true"}
+        - name: POD_NAME
+          valueFrom: {fieldRef: {fieldPath: metadata.name}}
+        lifecycle:
+          preStop:
+            sleep: {seconds: 5}      # native sleep action: no shell needed in a distroless image
+        readinessProbe:
+          httpGet: {path: /ready, port: http}
+          periodSeconds: 2
+          failureThreshold: 2
+        livenessProbe:
+          httpGet: {path: /health, port: http}
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        resources:
+          requests: {cpu: 20m, memory: 24Mi}
+          limits: {memory: 64Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}

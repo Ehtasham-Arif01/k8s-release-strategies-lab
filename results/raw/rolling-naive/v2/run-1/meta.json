@@ -1,0 +1,12 @@
+{
+  "strategy": "rolling-naive",
+  "version": "v2",
+  "repeat": 1,
+  "rate": 25,
+  "replicas": 4,
+  "pre_s": 30,
+  "post_s": 45,
+  "kubernetes": "v1.37.0",
+  "argo_rollouts": "v1.10.2",
+  "k6": "grafana/k6:2.4.0"
+}

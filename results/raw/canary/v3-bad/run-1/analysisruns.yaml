@@ -1,0 +1,77 @@
+apiVersion: v1
+items:
+- apiVersion: argoproj.io/v1alpha1
+  kind: AnalysisRun
+  metadata:
+    annotations:
+      rollout.argoproj.io/revision: "2"
+    creationTimestamp: "2026-11-27T13:27:45Z"
+    generation: 4
+    labels:
+      app: release-lab
+      rollout-type: Background
+      rollouts-pod-template-hash: 7f67c69dbc
+    name: release-lab-7f67c69dbc-2
+    namespace: release-lab
+    ownerReferences:
+    - apiVersion: argoproj.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: Rollout
+      name: release-lab
+      uid: 55234721-cdd3-44a2-ac6d-ff3d2c3203bd
+    resourceVersion: "5449"
+    uid: fcf3ba4f-5924-4bda-b1c5-76da9c0d5119
+  spec:
+    args:
+    - name: canary-hash
+      value: 7f67c69dbc
+    metrics:
+    - failureLimit: 0
+      initialDelay: 15s
+      interval: 10s
+      name: canary-error-rate
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          authentication:
+            oauth2: {}
+            sigv4: {}
+          query: |
+            (sum(rate(release_lab_requests_total{rollouts_pod_template_hash="{{args.canary-hash}}",code!="200"}[30s])) or vector(0))
+            /
+            (sum(rate(release_lab_requests_total{rollouts_pod_template_hash="{{args.canary-hash}}"}[30s])) or vector(1))
+      successCondition: result[0] < 0.05
+  status:
+    completedAt: "2026-11-27T13:28:11Z"
+    dryRunSummary: {}
+    message: Metric "canary-error-rate" assessed Failed due to failed (1) > failureLimit
+      (0)
+    metricResults:
+    - count: 2
+      failed: 1
+      measurements:
+      - finishedAt: "2026-11-27T13:28:01Z"
+        phase: Successful
+        startedAt: "2026-11-27T13:28:00Z"
+        value: '[0]'
+      - finishedAt: "2026-11-27T13:28:11Z"
+        phase: Failed
+        startedAt: "2026-11-27T13:28:11Z"
+        value: '[0.42615882726193]'
+      metadata:
+        ResolvedPrometheusQuery: |
+          (sum(rate(release_lab_requests_total{rollouts_pod_template_hash="7f67c69dbc",code!="200"}[30s])) or vector(0))
+          /
+          (sum(rate(release_lab_requests_total{rollouts_pod_template_hash="7f67c69dbc"}[30s])) or vector(1))
+      name: canary-error-rate
+      phase: Failed
+      successful: 1
+    phase: Failed
+    runSummary:
+      count: 1
+      failed: 1
+    startedAt: "2026-11-27T13:27:45Z"
+kind: List
+metadata:
+  resourceVersion: ""

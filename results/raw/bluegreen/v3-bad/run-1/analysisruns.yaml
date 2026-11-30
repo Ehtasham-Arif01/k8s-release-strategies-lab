@@ -1,0 +1,81 @@
+apiVersion: v1
+items:
+- apiVersion: argoproj.io/v1alpha1
+  kind: AnalysisRun
+  metadata:
+    annotations:
+      rollout.argoproj.io/revision: "2"
+    creationTimestamp: "2026-11-27T13:24:21Z"
+    generation: 16
+    labels:
+      app: release-lab
+      rollout-type: PrePromotion
+      rollouts-pod-template-hash: 7f67c69dbc
+    name: release-lab-7f67c69dbc-2-pre
+    namespace: release-lab
+    ownerReferences:
+    - apiVersion: argoproj.io/v1alpha1
+      blockOwnerDeletion: true
+      controller: true
+      kind: Rollout
+      name: release-lab
+      uid: 4d56b37a-8e4d-490e-b234-45cbd04faf38
+    resourceVersion: "4890"
+    uid: 4d3ba3f1-d277-4df5-bcc7-4374a10a60fc
+  spec:
+    metrics:
+    - name: preview-smoke-test
+      provider:
+        job:
+          metadata: {}
+          spec:
+            activeDeadlineSeconds: 120
+            backoffLimit: 0
+            template:
+              metadata:
+                labels:
+                  lab: release-lab-analysis
+              spec:
+                containers:
+                - args:
+                  - |
+                    fail=0
+                    for i in $(seq 1 200); do
+                      code=$(curl -s -o /dev/null -m 3 -w '%{http_code}' http://release-lab-preview.release-lab.svc/)
+                      [ "$code" = "200" ] || fail=$((fail+1))
+                    done
+                    echo "preview smoke test: $fail/200 failed"
+                    [ "$fail" -le 2 ]
+                  command:
+                  - sh
+                  - -c
+                  image: curlimages/curl:8.11.1
+                  name: smoke
+                  resources: {}
+                restartPolicy: Never
+  status:
+    completedAt: "2026-11-27T13:25:16Z"
+    dryRunSummary: {}
+    message: Metric "preview-smoke-test" assessed Failed due to failed (1) > failureLimit
+      (0)
+    metricResults:
+    - count: 1
+      failed: 1
+      measurements:
+      - finishedAt: "2026-11-27T13:25:16Z"
+        metadata:
+          job-name: 4d3ba3f1-d277-4df5-bcc7-4374a10a60fc.preview-smoke-test.1
+          job-namespace: release-lab
+        phase: Failed
+        resumeAt: "2026-11-27T13:25:16Z"
+        startedAt: "2026-11-27T13:24:22Z"
+      name: preview-smoke-test
+      phase: Failed
+    phase: Failed
+    runSummary:
+      count: 1
+      failed: 1
+    startedAt: "2026-11-27T13:24:22Z"
+kind: List
+metadata:
+  resourceVersion: ""
